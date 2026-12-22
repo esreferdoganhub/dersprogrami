@@ -5,8 +5,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Elektrik ve Elektronik Teknolojisi Bölümü Haftalık Ders Programı 2025-2026 Güz">
-    <title>Ders Programı - Elektrik &amp Elektronik 2025-2026 Güz</title>
+    <meta name="description" content="Elektrik ve Elektronik Teknolojisi Bölümü Haftalık Ders Programı 2026-2027">
+    <title>Ders Programı - Elektrik &amp Elektronik 2026-2027 Bahar</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap"
         rel="stylesheet">
     <style>
@@ -1600,6 +1600,46 @@
         .delete-btn { background: #ff7675; }
         .delete-btn:hover { background: #e84393; }
 
+    
+        /* ===== DÖNEM SEÇİCİ ve YENİ DÜZEN ===== */
+        .term-bar { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+        .term-bar label { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
+        .term-bar select { font-family: inherit; font-size: 0.85rem; font-weight: 700; color: var(--text-primary); background: var(--bg-primary); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+        .term-empty { max-width: 1080px; margin: 0 auto 14px; padding: 16px; text-align: center; border: 1px dashed #6c5ce7; border-radius: 12px; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.6; }
+
+        @media screen {
+            body { overflow-x: hidden; }
+            .container { max-width: 1160px; margin: 0 auto; padding: 16px 20px 40px; }
+            .top-controls { position: relative; top: 0; right: 0; max-width: 1160px; margin: 0 auto; padding: 14px 20px 0; flex-wrap: wrap; }
+            .header { margin-bottom: 18px; }
+            .header h1 { font-size: 2rem; }
+            .header .subtitle { color: var(--text-secondary); font-weight: 600; }
+            .legend { display: none !important; } /* hoca renkleri aşağıdaki filtrede zaten var */
+            .legend-wrapper { margin-bottom: 14px !important; }
+            .mekan-badge-legend { font-size: 0.68rem !important; padding: 3px 8px !important; }
+            .search-bar-container, #live-tracker-widget, .class-filter-bar { margin-bottom: 14px !important; }
+            .tabs { display: flex; justify-content: center; gap: 4px !important; margin: 0 auto 14px !important; padding: 5px; width: fit-content; max-width: 100%; flex-wrap: wrap; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; }
+            .tab-btn { padding: 9px 18px !important; border: none !important; border-radius: 10px !important; box-shadow: none !important; }
+            .tab-btn.active { background: #6c5ce7 !important; color: #fff !important; }
+            .filter-bar { margin-bottom: 16px !important; flex-wrap: wrap; }
+            .action-bar { margin-bottom: 16px !important; gap: 8px !important; }
+            .table-wrapper { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08); }
+            #schedule-container table { width: 100%; max-width: 100%; min-width: 860px; table-layout: fixed; }
+            #schedule-container thead th, #schedule-container tbody td { width: auto; min-width: 0; max-width: none; }
+            #schedule-container thead th:first-child, #schedule-container tbody td:first-child { width: 70px !important; min-width: 70px !important; max-width: 70px !important; padding-left: 8px; padding-right: 8px; position: sticky; left: 0; background: var(--bg-card); z-index: 11; }
+            #schedule-container thead th { letter-spacing: 0; padding: 12px 6px; }
+            .ders-block { overflow-wrap: anywhere; }
+        }
+
+        @media screen and (max-width: 768px) {
+            .top-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 10px 0; }
+            .top-controls .ctrl-btn { justify-content: center; padding: 8px 6px; }
+            .container { padding: 14px 10px 30px; }
+            .header h1 { font-size: 1.45rem; }
+            .term-bar label { flex: 1 1 100%; justify-content: space-between; }
+            .tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+        }
+
     </style>
 </head>
 
@@ -1622,7 +1662,18 @@
         <header class="header">
             <h1>📋 Haftalık Ders Programı</h1>
             <p>Adana Organize Sanayi Bölgesi Teknik Bilimler MYO</p>
-            <p class="subtitle">2026-2027 Öğretim Yılı — Güz Yarıyılı · <a href="bahar-2026-2027/" style="color:inherit">Bahar programı</a></p>
+            <p class="subtitle" id="term-subtitle">2026-2027 Öğretim Yılı — Güz Yarıyılı</p>
+            <div class="term-bar">
+                <label>Eğitim-öğretim yılı
+                    <select id="term-year" onchange="window.changeTerm()"></select>
+                </label>
+                <label>Yarıyıl
+                    <select id="term-semester" onchange="window.changeTerm()">
+                        <option value="guz">Güz</option>
+                        <option value="bahar">Bahar</option>
+                    </select>
+                </label>
+            </div>
         </header>
 
         <!-- LEGEND + MEKAN BİR ARADA -->
@@ -1717,10 +1768,11 @@
         <div class="action-bar"
             style="display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; flex-wrap: wrap;">
             <button class="action-btn save-btn" onclick="window.saveSchedule()">☁️ Buluta Kaydet</button>
-            <button class="action-btn load-btn" onclick="window.loadSchedule()" id="btn-load">📂 Son Haline
-                Getir</button>
+            <button class="action-btn load-btn" onclick="window.loadSchedule()" id="btn-load">📂 Son Haline Getir</button>
             <button class="action-btn reset-btn" onclick="window.resetSchedule()">🔄 Orijinale Dön</button>
             <button class="action-btn export-btn" onclick="window.exportToiCal()">📅 Takvimi Dışa Aktar</button>
+            <button class="action-btn load-btn" onclick="document.getElementById('excel-input').click()">📥 Excel'den Aktar</button>
+            <input type="file" id="excel-input" accept=".xlsx,.xls" multiple style="display:none" onchange="window.importExcel(this)">
         </div>
 
         <!-- ==================== ELEKTRİK ==================== -->
@@ -1737,6 +1789,9 @@
 
         <script id="schedule-data" type="application/json">
 {"elektrik": {"1": [{"kod": "ELT 147", "ad": "Doğru Akım Devre Analizi", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELT 231", "ad": "Sensörler ve Dönüştürücüler", "sinif": 2, "hoca": "sonmez", "mekan": "eel"}], "2": [{"kod": "ELT 147", "ad": "Doğru Akım Devre Analizi", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELT 231", "ad": "Sensörler ve Dönüştürücüler", "sinif": 2, "hoca": "sonmez", "mekan": "eel"}], "3": [{"kod": "ELT 147", "ad": "Doğru Akım Devre Analizi", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELS 225", "ad": "Elektromekanik Kumanda Sistemleri", "sinif": 2, "hoca": "sonmez", "mekan": "eel"}], "4": [{"kod": "ELS 113", "ad": "Haberleşme Teknikleri", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELS 225", "ad": "Elektromekanik Kumanda Sist.", "sinif": 2, "hoca": "sonmez", "mekan": "eel"}], "5": [{"kod": "ELT 245", "ad": "Güç Elektroniği", "sinif": 2, "hoca": "cikan", "mekan": "d6"}], "6": [{"kod": "ELT 245", "ad": "Güç Elektroniği", "sinif": 2, "hoca": "cikan", "mekan": "d6"}], "7": [{"kod": "ELS 123", "ad": "Yenilenebilir Enerji Sistemleri", "sinif": 1, "hoca": "cikan", "mekan": "d4"}, {"kod": "ELS 213", "ad": "Mesleki İngilizce", "sinif": 2, "hoca": "sonmez", "mekan": "ttl"}], "8": [{"kod": "ELS 123", "ad": "Yenilenebilir Enerji Sistemleri", "sinif": 1, "hoca": "cikan", "mekan": "d4"}], "10": [{"kod": "ELT 245", "ad": "Güç Elektroniği", "sinif": 2, "hoca": "cikan", "mekan": "d4"}], "11": [{"kod": "ELT 245", "ad": "Güç Elektroniği", "sinif": 2, "hoca": "cikan", "mekan": "d4"}], "12": [{"kod": "ELT 145", "ad": "Matematik I", "sinif": 1, "hoca": "atal", "mekan": "eel"}, {"kod": "ELT 247", "ad": "Asenkron ve Senkron Makineler", "sinif": 2, "hoca": "sonmez", "mekan": "ttl"}], "13": [{"kod": "ELT 145", "ad": "Matematik I", "sinif": 1, "hoca": "atal", "mekan": "eel"}, {"kod": "ELT 247", "ad": "Asenkron ve Senkron Makineler", "sinif": 2, "hoca": "sonmez", "mekan": "ttl"}], "14": [{"kod": "ELS 101", "ad": "Üniversitede Yaşam Kültürü", "sinif": 1, "hoca": "atal", "mekan": "eel"}, {"kod": "ELS 225", "ad": "Elektromekanik Kumanda Sist.", "sinif": 2, "hoca": "sonmez", "mekan": "ttl"}], "15": [{"kod": "ELS 101", "ad": "Üniversitede Yaşam Kültürü", "sinif": 1, "hoca": "atal", "mekan": "eel"}, {"kod": "ELS 225", "ad": "Elektromekanik Kumanda Sist.", "sinif": 2, "hoca": "sonmez", "mekan": "ttl"}], "16": [{"kod": "ELS 113", "ad": "Haberleşme Teknikleri", "sinif": 1, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ELS 225", "ad": "Elektromekanik Kumanda Sist.", "sinif": 2, "hoca": "sonmez", "mekan": "eel"}], "17": [{"kod": "ELS 113", "ad": "Haberleşme Teknikleri", "sinif": 1, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ELS 213", "ad": "Mesleki İngilizce", "sinif": 2, "hoca": "sonmez", "mekan": "eel"}], "19": [{"kod": "ELT 263", "ad": "Endüstriye Dayalı Eğitim", "sinif": 2, "hoca": "zateri", "mekan": "bl"}, {"kod": "ELT 119", "ad": "Tesisata Giriş", "sinif": 1, "hoca": "sonmez", "mekan": "ttl"}], "20": [{"kod": "ELT 263", "ad": "Endüstriye Dayalı Eğitim", "sinif": 2, "hoca": "zateri", "mekan": "bl"}, {"kod": "ELT 119", "ad": "Tesisata Giriş", "sinif": 1, "hoca": "sonmez", "mekan": "ttl"}], "21": [{"kod": "ELS 223", "ad": "Proje Geliştirme Teknikleri-II", "sinif": 2, "hoca": "sonmez", "mekan": "d4"}], "22": [{"kod": "ELS 223", "ad": "Proje Geliştirme Teknikleri-II", "sinif": 2, "hoca": "sonmez", "mekan": "d4"}], "23": [{"kod": "ELT 115", "ad": "Ölçme Tekniği", "sinif": 1, "hoca": "atal", "mekan": "ttl"}, {"kod": "ELT 277", "ad": "Elektrik Enerjisi İletimi ve Dağıtımı", "sinif": 2, "hoca": "sonmez", "mekan": "ttl"}], "24": [{"kod": "ELT 115", "ad": "Ölçme Tekniği", "sinif": 1, "hoca": "atal", "mekan": "ttl"}, {"kod": "ELT 277", "ad": "Elektrik Enerjisi İletimi ve Dağıtımı", "sinif": 2, "hoca": "sonmez", "mekan": "ttl"}], "25": [{"kod": "ELT 247", "ad": "Asenkron ve Senkron Makineler", "sinif": 2, "hoca": "sonmez", "mekan": "ttl"}], "26": [{"kod": "ELT 247", "ad": "Asenkron ve Senkron Makineler", "sinif": 2, "hoca": "sonmez", "mekan": "ttl"}], "28": [{"kod": "ELT 231", "ad": "Sensörler ve Dönüştürücüler", "sinif": 2, "hoca": "sonmez", "mekan": "d4"}], "29": [{"kod": "ELS 219", "ad": "Telekomünikasyon Teknolojileri", "sinif": 2, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ELS 123", "ad": "Yenilenebilir Enerji Sistemleri", "sinif": 1, "hoca": "cikan", "mekan": "d6"}], "30": [{"kod": "ELS 219", "ad": "Telekomünikasyon Teknolojileri", "sinif": 2, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ELS 117", "ad": "Ofis Yazılımları", "sinif": 1, "hoca": "sonmez", "mekan": "bl"}], "31": [{"kod": "ELS 219", "ad": "Telekomünikasyon Teknolojileri", "sinif": 2, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ELS 117", "ad": "Ofis Yazılımları", "sinif": 1, "hoca": "sonmez", "mekan": "bl"}], "32": [{"kod": "ELT 251", "ad": "Mikrodenetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "d4"}], "33": [{"kod": "ELT 251", "ad": "Mikrodenetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "d4"}], "34": [{"kod": "ELT 251", "ad": "Mikrodenetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "d4"}], "35": [{"kod": "ELT 147", "ad": "Doğru Akım Devre Analizi", "sinif": 1, "hoca": "zateri", "mekan": "eel"}, {"kod": "ELT 251", "ad": "Mikrodenetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "d4"}], "37": [{"kod": "ELS 123", "ad": "Yenilenebilir Enerji Sistemleri", "sinif": 1, "hoca": "cikan", "mekan": "d4"}], "39": [{"kod": "UIN 101", "ad": "İngilizce I", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELT 245", "ad": "Güç Elektroniği", "sinif": 2, "hoca": "cikan", "mekan": "d4"}], "40": [{"kod": "UIN 101", "ad": "İngilizce I", "sinif": 1, "hoca": "ortak", "mekan": "u"}], "41": [{"kod": "UTD 101", "ad": "Türk Dili I", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELS 223", "ad": "Proje Geliştirme Teknikleri-II", "sinif": 2, "hoca": "sonmez", "mekan": "eel"}], "42": [{"kod": "UAI 101", "ad": "Atatürk İlkeleri ve İnkılap Tarihi I", "sinif": 1, "hoca": "ortak", "mekan": "u"}], "43": [{"kod": "UAI 101", "ad": "Atatürk İlkeleri ve İnkılap Tarihi I", "sinif": 1, "hoca": "ortak", "mekan": "u"}]}, "elektronik": {"2": [{"kod": "ELO 245", "ad": "Güç Elektroniği", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "3": [{"kod": "ELO 139", "ad": "Ölçme Tekniği", "sinif": 1, "hoca": "atal", "mekan": "ttl"}, {"kod": "ELO 245", "ad": "Güç Elektroniği", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "4": [{"kod": "ELO 139", "ad": "Ölçme Tekniği", "sinif": 1, "hoca": "atal", "mekan": "ttl"}, {"kod": "ELO 245", "ad": "Güç Elektroniği", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "5": [{"kod": "ELO 135", "ad": "Doğru Akım Devre Analizi", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELO 247", "ad": "Mikrodenetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "bl"}], "6": [{"kod": "ELO 135", "ad": "Doğru Akım Devre Analizi", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELO 247", "ad": "Mikrodenetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "bl"}], "7": [{"kod": "ELO 135", "ad": "Doğru Akım Devre Analizi", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELO 247", "ad": "Mikrodenetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "8": [{"kod": "ETS 113", "ad": "Haberleşme Teknikleri", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELO 247", "ad": "Mikrodenetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "10": [{"kod": "ELO 243", "ad": "Sayısal Tasarım", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}, {"kod": "ETS 113", "ad": "Haberleşme Teknikleri", "sinif": 1, "hoca": "zateri", "mekan": "ttl"}], "11": [{"kod": "ELO 243", "ad": "Sayısal Tasarım", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}, {"kod": "ETS 113", "ad": "Haberleşme Teknikleri", "sinif": 1, "hoca": "zateri", "mekan": "ttl"}], "12": [{"kod": "ELO 243", "ad": "Sayısal Tasarım", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}, {"kod": "ETS 125", "ad": "Yenilenebilir Enerji Sistemleri", "sinif": 1, "hoca": "cikan", "mekan": "ttl"}], "13": [{"kod": "ELO 243", "ad": "Sayısal Tasarım", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}, {"kod": "ETS 125", "ad": "Yenilenebilir Enerji Sistemleri", "sinif": 1, "hoca": "cikan", "mekan": "ttl"}], "14": [{"kod": "ELO 221", "ad": "Elektronik I", "sinif": 2, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ETS 123", "ad": "Yapay Zeka Araçlarının Etkin Kullanımı", "sinif": 1, "hoca": "erdogan", "mekan": "eel"}], "15": [{"kod": "ELO 221", "ad": "Elektronik I", "sinif": 2, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ETS 123", "ad": "Yapay Zeka Araçlarının Etkin Kullanımı", "sinif": 1, "hoca": "erdogan", "mekan": "eel"}], "16": [{"kod": "ETS 123", "ad": "Yapay Zeka Araçlarının Etkin Kullanımı", "sinif": 1, "hoca": "erdogan", "mekan": "eel"}], "19": [{"kod": "ELO 107", "ad": "Matematik I", "sinif": 1, "hoca": "atal", "mekan": "d4"}, {"kod": "ELO 213", "ad": "Endüstriye Dayalı Eğitim", "sinif": 2, "hoca": "cikan", "mekan": "eel"}], "20": [{"kod": "ELO 107", "ad": "Matematik I", "sinif": 1, "hoca": "atal", "mekan": "d4"}, {"kod": "ELO 213", "ad": "Endüstriye Dayalı Eğitim", "sinif": 2, "hoca": "cikan", "mekan": "eel"}], "21": [{"kod": "ETS 101", "ad": "Üniversitede Yaşam Kültürü", "sinif": 1, "hoca": "atal", "mekan": "ttl"}, {"kod": "ETS 215", "ad": "Proje Geliştirme Teknikleri-II", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "22": [{"kod": "ETS 101", "ad": "Üniversitede Yaşam Kültürü", "sinif": 1, "hoca": "atal", "mekan": "ttl"}, {"kod": "ETS 215", "ad": "Proje Geliştirme Teknikleri-II", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "23": [{"kod": "ETS 217", "ad": "Elektromekanik Kumanda Sistemleri", "sinif": 2, "hoca": "sonmez", "mekan": "d4"}], "24": [{"kod": "ETS 217", "ad": "Elektromekanik Kumanda Sistemleri", "sinif": 2, "hoca": "sonmez", "mekan": "d4"}], "25": [{"kod": "ELO 263", "ad": "Sensörler ve Dönüştürücüler", "sinif": 2, "hoca": "sonmez", "mekan": "d4"}], "26": [{"kod": "ELO 263", "ad": "Sensörler ve Dönüştürücüler", "sinif": 2, "hoca": "sonmez", "mekan": "d4"}], "28": [{"kod": "ELO 135", "ad": "Doğru Akım Devre Analizi", "sinif": 1, "hoca": "zateri", "mekan": "eel"}], "29": [{"kod": "ETS 117", "ad": "Ofis Yazılımları", "sinif": 1, "hoca": "sonmez", "mekan": "bl"}], "30": [{"kod": "ELO 137", "ad": "Elektronik Devre Tasarımı", "sinif": 1, "hoca": "erdogan", "mekan": "d6"}], "31": [{"kod": "ELO 137", "ad": "Elektronik Devre Tasarımı", "sinif": 1, "hoca": "erdogan", "mekan": "d6"}], "32": [{"kod": "ETS 219", "ad": "Telekomünikasyon Teknolojileri", "sinif": 2, "hoca": "zateri", "mekan": "ttl"}], "33": [{"kod": "ETS 219", "ad": "Telekomünikasyon Teknolojileri", "sinif": 2, "hoca": "zateri", "mekan": "ttl"}], "34": [{"kod": "ETS 125", "ad": "Yenilenebilir Enerji Sistemleri", "sinif": 1, "hoca": "cikan", "mekan": "d4"}, {"kod": "ETS 219", "ad": "Telekomünikasyon Teknolojileri", "sinif": 2, "hoca": "zateri", "mekan": "ttl"}], "35": [{"kod": "ETS 117", "ad": "Ofis Yazılımları", "sinif": 1, "hoca": "sonmez", "mekan": "bl"}], "37": [{"kod": "UIN 101", "ad": "İngilizce I", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ETS 217", "ad": "Elektromekanik Kumanda Sist.", "sinif": 2, "hoca": "sonmez", "mekan": "d4"}], "38": [{"kod": "UIN 101", "ad": "İngilizce I", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ETS 215", "ad": "Proje Geliştirme Teknikleri-II", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "39": [{"kod": "UTD 101", "ad": "Türk Dili I", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELO 221", "ad": "Elektronik I", "sinif": 2, "hoca": "zateri", "mekan": "d4"}], "40": [{"kod": "UTD 101", "ad": "Türk Dili I", "sinif": 1, "hoca": "ortak", "mekan": "u"}], "42": [{"kod": "UAI 101", "ad": "Atatürk İlkeleri ve İnkılap Tarihi I", "sinif": 1, "hoca": "ortak", "mekan": "u"}], "43": [{"kod": "UAI 101", "ad": "Atatürk İlkeleri ve İnkılap Tarihi I", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELO 263", "ad": "Sensörler ve Dönüştürücüler", "sinif": 2, "hoca": "sonmez", "mekan": "d6"}]}}
+</script>
+        <script id="schedule-data-2026-2027-bahar" type="application/json">
+{"elektrik": {"1": [{"kod": "ELT 120", "ad": "Temel Elektronik", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELS 204", "ad": "Elektronik Devre Tasarımı", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "2": [{"kod": "ELT 120", "ad": "Temel Elektronik", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELS 204", "ad": "Elektronik Devre Tasarımı", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "3": [{"kod": "ELT 118", "ad": "Alternatif Akım Devreleri", "sinif": 1, "hoca": "sonmez", "mekan": "ttl"}, {"kod": "ELS 224", "ad": "Programlanabilir Denetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "4": [{"kod": "ELT 118", "ad": "Alternatif Akım Devreleri", "sinif": 1, "hoca": "sonmez", "mekan": "ttl"}, {"kod": "ELS 224", "ad": "Programlanabilir Denetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "5": [{"kod": "ELT 156", "ad": "İş Güvenliği", "sinif": 1, "hoca": "atal", "mekan": "ttl"}, {"kod": "ELS 248", "ad": "Bitirme Projesi", "sinif": 2, "hoca": "cikan", "mekan": "d4"}], "6": [{"kod": "ELT 156", "ad": "İş Güvenliği", "sinif": 1, "hoca": "atal", "mekan": "ttl"}, {"kod": "ELS 248", "ad": "Bitirme Projesi", "sinif": 2, "hoca": "cikan", "mekan": "d4"}], "7": [{"kod": "ELS 126", "ad": "Fizik", "sinif": 1, "hoca": "atal", "mekan": "ttl"}, {"kod": "ELS 248", "ad": "Bitirme Projesi", "sinif": 2, "hoca": "cikan", "mekan": "d4"}], "8": [{"kod": "ELS 126", "ad": "Fizik", "sinif": 1, "hoca": "atal", "mekan": "ttl"}], "10": [{"kod": "ELS 118", "ad": "İşlemsel Yükselteçler", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "ortak", "mekan": "bos"}], "11": [{"kod": "ELS 120", "ad": "Telekomünikasyon Teknolojileri", "sinif": 1, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "ortak", "mekan": "bos"}], "12": [{"kod": "ELS 120", "ad": "Telekomünikasyon Teknolojileri", "sinif": 1, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "ortak", "mekan": "bos"}], "13": [{"kod": "ELS 120", "ad": "Telekomünikasyon Teknolojileri", "sinif": 1, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "ortak", "mekan": "bos"}], "14": [{"kod": "ELT 122", "ad": "Trafo ve Doğru Akım Makineleri", "sinif": 1, "hoca": "sonmez", "mekan": "ttl"}], "15": [{"kod": "ELT 122", "ad": "Trafo ve Doğru Akım Makineleri", "sinif": 1, "hoca": "sonmez", "mekan": "ttl"}], "16": [{"kod": "ELT 150", "ad": "Matematik II", "sinif": 1, "hoca": "sonmez", "mekan": "ttl"}], "17": [{"kod": "ELT 150", "ad": "Matematik II", "sinif": 1, "hoca": "sonmez", "mekan": "ttl"}], "19": [{"kod": "ELT 118", "ad": "Alternatif Akım Devreleri", "sinif": 1, "hoca": "sonmez", "mekan": "eel"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "zateri", "mekan": "bos"}], "20": [{"kod": "ELT 118", "ad": "Alternatif Akım Devreleri", "sinif": 1, "hoca": "sonmez", "mekan": "eel"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "zateri", "mekan": "bos"}], "21": [{"kod": "ELT 122", "ad": "Trafo ve Doğru Akım Makineleri", "sinif": 1, "hoca": "sonmez", "mekan": "ttl"}], "22": [{"kod": "ELS 118", "ad": "İşlemsel Yükselteçler", "sinif": 1, "hoca": "zateri", "mekan": "ttl"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "sonmez", "mekan": "bos"}], "23": [{"kod": "UTD 102", "ad": "Türk Dili II", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "sonmez", "mekan": "bos"}], "24": [{"kod": "UTD 102", "ad": "Türk Dili II", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "sonmez", "mekan": "bos"}], "28": [{"kod": "ELT 238", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "ortak", "mekan": "bos"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "zateri", "mekan": "bos"}], "29": [{"kod": "ELS 132", "ad": "Proje Geliştirme Teknikleri-I", "sinif": 1, "hoca": "erdogan", "mekan": "ttl"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "ortak", "mekan": "bos"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "zateri", "mekan": "bos"}], "30": [{"kod": "ELS 130", "ad": "Bilgisayar Destekli Tasarım - I", "sinif": 1, "hoca": "erdogan", "mekan": "bl"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "zateri", "mekan": "bos"}], "31": [{"kod": "ELS 130", "ad": "Bilgisayar Destekli Tasarım - I", "sinif": 1, "hoca": "erdogan", "mekan": "bl"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "zateri", "mekan": "bos"}], "32": [{"kod": "ELS 132", "ad": "Proje Geliştirme Teknikleri-I", "sinif": 1, "hoca": "erdogan", "mekan": "ttl"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "zateri", "mekan": "bos"}], "33": [{"kod": "ELS 132", "ad": "Proje Geliştirme Teknikleri-I", "sinif": 1, "hoca": "erdogan", "mekan": "ttl"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "zateri", "mekan": "bos"}], "34": [{"kod": "ELT 120", "ad": "Temel Elektronik", "sinif": 1, "hoca": "zateri", "mekan": "d4"}], "35": [{"kod": "ELS 118", "ad": "İşlemsel Yükselteçler", "sinif": 1, "hoca": "zateri", "mekan": "d4"}], "37": [{"kod": "ELS 130", "ad": "Bilgisayar Destekli Tasarım - I", "sinif": 1, "hoca": "erdogan", "mekan": "bl"}], "39": [{"kod": "UIN 102", "ad": "İngilizce II", "sinif": 1, "hoca": "ortak", "mekan": "u"}], "40": [{"kod": "UIN 102", "ad": "İngilizce II", "sinif": 1, "hoca": "ortak", "mekan": "u"}], "41": [{"kod": "UAI 102", "ad": "Atatürk İlkeleri ve İnkılap Tarihi II", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "sonmez", "mekan": "bos"}], "42": [{"kod": "UAI 102", "ad": "Atatürk İlkeleri ve İnkılap Tarihi II", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELT 238", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "sonmez", "mekan": "bos"}], "43": [{"kod": "ELT 238", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "sonmez", "mekan": "bos"}]}, "elektronik": {"1": [{"kod": "ETS 128", "ad": "Proje Geliştirme Teknikleri-I", "sinif": 1, "hoca": "sonmez", "mekan": "bos"}, {"kod": "ETS 204", "ad": "Bilgisayar Destekli Proje II", "sinif": 2, "hoca": "cikan", "mekan": "ttl"}], "2": [{"kod": "ETS 128", "ad": "Proje Geliştirme Teknikleri-I", "sinif": 1, "hoca": "sonmez", "mekan": "bos"}, {"kod": "ETS 204", "ad": "Bilgisayar Destekli Proje II", "sinif": 2, "hoca": "cikan", "mekan": "ttl"}], "3": [{"kod": "ETS 224", "ad": "Elektronik II", "sinif": 2, "hoca": "zateri", "mekan": "d4"}], "4": [{"kod": "ETS 224", "ad": "Elektronik II", "sinif": 2, "hoca": "zateri", "mekan": "d4"}], "5": [{"kod": "ETS 114", "ad": "İşlemsel Yükselteçler", "sinif": 1, "hoca": "zateri", "mekan": "d6"}, {"kod": "ETS 222", "ad": "Programlanabilir Denetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "6": [{"kod": "ETS 114", "ad": "İşlemsel Yükselteçler", "sinif": 1, "hoca": "zateri", "mekan": "d6"}, {"kod": "ETS 222", "ad": "Programlanabilir Denetleyiciler", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "7": [{"kod": "ETS 114", "ad": "İşlemsel Yükselteçler", "sinif": 1, "hoca": "zateri", "mekan": "d6"}], "8": [{"kod": "ETS 126", "ad": "Bilgisayar Destekli Devre Tasarımı", "sinif": 1, "hoca": "erdogan", "mekan": "d4"}, {"kod": "ETS 224", "ad": "Elektronik II", "sinif": 2, "hoca": "zateri", "mekan": "d6"}], "10": [{"kod": "ETS 126", "ad": "Bilgisayar Destekli Devre Tasarımı", "sinif": 1, "hoca": "erdogan", "mekan": "bl"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "bos"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "11": [{"kod": "ETS 126", "ad": "Bilgisayar Destekli Devre Tasarımı", "sinif": 1, "hoca": "erdogan", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "bos"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "12": [{"kod": "ELO 138", "ad": "Sayısal Elektronik", "sinif": 1, "hoca": "erdogan", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "bos"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "13": [{"kod": "ELO 138", "ad": "Sayısal Elektronik", "sinif": 1, "hoca": "erdogan", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "bos"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "14": [{"kod": "ETS 116", "ad": "Telekomünikasyon Teknolojileri", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "bos"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "15": [{"kod": "ETS 116", "ad": "Telekomünikasyon Teknolojileri", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "bos"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "16": [{"kod": "ETS 116", "ad": "Telekomünikasyon Teknolojileri", "sinif": 1, "hoca": "zateri", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "17": [{"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "19": [{"kod": "ETS 122", "ad": "Fizik", "sinif": 1, "hoca": "atal", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "20": [{"kod": "ETS 122", "ad": "Fizik", "sinif": 1, "hoca": "atal", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "21": [{"kod": "ELO 140", "ad": "İş Güvenliği", "sinif": 1, "hoca": "atal", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "22": [{"kod": "ELO 140", "ad": "İş Güvenliği", "sinif": 1, "hoca": "atal", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "24": [{"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "25": [{"kod": "UTD 102", "ad": "Türk Dili II", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "26": [{"kod": "UTD 102", "ad": "Türk Dili II", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(C)", "sinif": 2, "hoca": "atal", "mekan": "eel"}], "28": [{"kod": "ELO 114", "ad": "Alternatif Akım Devre Analizi", "sinif": 1, "hoca": "sonmez", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "eel"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "erdogan", "mekan": "d6"}], "29": [{"kod": "ELO 114", "ad": "Alternatif Akım Devre Analizi", "sinif": 1, "hoca": "sonmez", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "eel"}], "30": [{"kod": "ELO 114", "ad": "Alternatif Akım Devre Analizi", "sinif": 1, "hoca": "sonmez", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "eel"}], "31": [{"kod": "ELO 114", "ad": "Alternatif Akım Devre Analizi", "sinif": 1, "hoca": "sonmez", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "eel"}], "32": [{"kod": "ELO 136", "ad": "Matematik II", "sinif": 1, "hoca": "sonmez", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "eel"}], "33": [{"kod": "ELO 136", "ad": "Matematik II", "sinif": 1, "hoca": "sonmez", "mekan": "d4"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "eel"}], "34": [{"kod": "ETS 128", "ad": "Proje Geliştirme Teknikleri-I", "sinif": 1, "hoca": "sonmez", "mekan": "d6"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "ttl"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "35": [{"kod": "ELO 138", "ad": "Sayısal Elektronik", "sinif": 1, "hoca": "erdogan", "mekan": "d6"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(A)", "sinif": 2, "hoca": "cikan", "mekan": "ttl"}], "38": [{"kod": "ELO 218", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "39": [{"kod": "UIN 102", "ad": "İngilizce II", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "40": [{"kod": "UIN 102", "ad": "İngilizce II", "sinif": 1, "hoca": "ortak", "mekan": "u"}, {"kod": "ELO 218", "ad": "İşyeri Eğitimi(B)", "sinif": 2, "hoca": "erdogan", "mekan": "eel"}], "41": [{"kod": "UAI 102", "ad": "Atatürk İlkeleri ve İnkılap Tarihi II", "sinif": 1, "hoca": "ortak", "mekan": "u"}], "42": [{"kod": "UAI 102", "ad": "Atatürk İlkeleri ve İnkılap Tarihi II", "sinif": 1, "hoca": "ortak", "mekan": "u"}]}}
 </script>
 
         <div class="modal-overlay" id="modal-overlay">
@@ -1896,7 +1951,7 @@
                     </h3>
                 </div>
                 <div id="confirm-body"
-                    style="font-size:0.85rem; color:var(--text-secondary); line-height:1.65; margin-bottom:22px; white-space:pre-line;">
+                    style="font-size:0.85rem; color:var(--text-secondary); line-height:1.65; margin-bottom:22px; white-space:pre-line; max-height:55vh; overflow-y:auto;">
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:12px;">
                     <button id="confirm-cancel-btn"
@@ -1912,6 +1967,44 @@
         </div>
 
         <script>
+            // ==================== DÖNEM SEÇİMİ ====================
+            const YEARS = ['2025-2026', '2026-2027', '2027-2028', '2028-2029', '2029-2030'];
+            const TERM = (function () {
+                const q = new URLSearchParams(window.location.search);
+                const yil = YEARS.includes(q.get('yil')) ? q.get('yil') : '2026-2027';
+                const donem = q.get('donem') === 'bahar' ? 'bahar' : 'guz';
+                const id = yil + '-' + donem;
+                const cloud = id === '2026-2027-guz'; // buluttaki kayıt yalnızca bu döneme ait
+                const key = cloud ? 'ders_programi_v2' : (id === '2026-2027-bahar' ? 'ders_programi_2627bahar' : 'ders_programi_' + id);
+                const now = new Date();
+                const m = now.getMonth() + 1;
+                const startYear = m >= 9 ? now.getFullYear() : now.getFullYear() - 1;
+                const isCurrent = yil === startYear + '-' + (startYear + 1) && donem === ((m >= 9 || m === 1) ? 'guz' : 'bahar');
+                return { yil, donem, id, cloud, key, isCurrent, label: donem === 'guz' ? 'Güz' : 'Bahar' };
+            })();
+
+            function setupTerm() {
+                const yilSel = document.getElementById('term-year');
+                yilSel.innerHTML = YEARS.map(y => `<option value="${y}">${y}</option>`).join('');
+                yilSel.value = TERM.yil;
+                document.getElementById('term-semester').value = TERM.donem;
+                const text = `${TERM.yil} Öğretim Yılı — ${TERM.label} Yarıyılı`;
+                document.getElementById('term-subtitle').textContent = text;
+                document.title = `Ders Programı - Elektrik & Elektronik ${TERM.yil} ${TERM.label}`;
+                if (!TERM.cloud) {
+                    document.getElementById('btn-load').style.display = 'none';
+                    document.querySelector('.save-btn').textContent = '💾 Kaydet';
+                }
+            }
+
+            window.changeTerm = function () {
+                const q = new URLSearchParams(window.location.search);
+                q.set('yil', document.getElementById('term-year').value);
+                q.set('donem', document.getElementById('term-semester').value);
+                window.location.search = q.toString();
+            };
+
+            const COURSES_KEY = TERM.cloud ? 'ders_programi_courses' : TERM.key + '_courses';
             let scheduleData = {};
             let activeTab = 'elektrik';
             let activeClassFilter = 'all';
@@ -1972,7 +2065,8 @@
             ];
 
             window.init = function () {
-                const el = document.getElementById('schedule-data');
+                setupTerm();
+                const el = TERM.cloud ? document.getElementById('schedule-data') : (document.getElementById('schedule-data-' + TERM.id) || { textContent: '{"elektrik":{},"elektronik":{}}' });
                 if (!el) {
                     console.error("Veri etiketi bulunamadı!");
                     return;
@@ -1996,10 +2090,10 @@
                 }
 
                 try {
-                    const local = localStorage.getItem('ders_programi_v2');
+                    const local = localStorage.getItem(TERM.key);
                     if (local) scheduleData = JSON.parse(local);
                     
-                    const localCourses = localStorage.getItem('ders_programi_courses');
+                    const localCourses = localStorage.getItem(COURSES_KEY);
                     if (localCourses) courses = JSON.parse(localCourses);
                 } catch (e) { }
 
@@ -2157,6 +2251,8 @@
             window.updateURLParams = function () {
                 try {
                     const params = new URLSearchParams();
+                    params.set('yil', TERM.yil);
+                    params.set('donem', TERM.donem);
                     params.set('tab', activeTab);
                     params.set('class', activeClassFilter);
                     if (activeTab === 'hoca') {
@@ -2473,6 +2569,8 @@
                     });
                 }
 
+                const empty = !['elektrik', 'elektronik'].some(d => Object.keys(scheduleData[d] || {}).length);
+                if (empty) html = `<div class="term-empty">${TERM.yil} ${TERM.label} için program henüz eklenmedi.<br>Yönetici girişi yapıp "Excel'den Aktar" ile ekleyebilirsiniz.</div>` + html;
                 container.innerHTML = html;
                 if (typeof window.handleSearch === 'function') {
                     window.handleSearch();
@@ -2720,7 +2818,7 @@
 
                 const now = new Date();
                 const dayIdx = now.getDay() - 1; // 0: Pazartesi, 1: Salı, ..., 4: Cuma
-                if (dayIdx < 0 || dayIdx > 4) {
+                if (!TERM.isCurrent || dayIdx < 0 || dayIdx > 4) {
                     trackerWidget.style.display = 'none';
                     return;
                 }
@@ -2985,12 +3083,17 @@
 
             window.autoSave = function () {
                 try { 
-                    localStorage.setItem('ders_programi_v2', JSON.stringify(scheduleData)); 
-                    localStorage.setItem('ders_programi_courses', JSON.stringify(courses));
+                    localStorage.setItem(TERM.key, JSON.stringify(scheduleData)); 
+                    localStorage.setItem(COURSES_KEY, JSON.stringify(courses));
                 } catch (e) { }
             };
 
             window.saveSchedule = async function () {
+                if (!TERM.cloud) {
+                    window.autoSave();
+                    window.showToast('Bu tarayıcıya kaydedildi.');
+                    return;
+                }
                 window.showToast('Buluta Kaydediliyor... ⏳');
                 window.autoSave(); // Yerel yedek
                 
@@ -3036,7 +3139,7 @@
                     cancelLabel: 'Vazgeç'
                 });
                 if (ok) {
-                    try { localStorage.removeItem('ders_programi_v2'); } catch (e) { }
+                    try { localStorage.removeItem(TERM.key); } catch (e) { }
                     window.init();
                     window.showToast("Orijinal programa dönüldü!");
                 }
@@ -3160,6 +3263,213 @@
 
                 html += `</tbody></table>`;
                 container.innerHTML = html;
+            };
+
+            // ==================== EXCEL'DEN AKTAR ====================
+            const XLSX_SRC = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+
+            function loadXlsxLib() {
+                if (window.XLSX) return Promise.resolve();
+                return new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = XLSX_SRC;
+                    s.onload = resolve;
+                    s.onerror = () => { s.remove(); reject(new Error('Excel kütüphanesi indirilemedi. İnternet bağlantınızı kontrol edin.')); };
+                    document.head.appendChild(s);
+                });
+            }
+
+            const trUpper = v => String(v == null ? '' : v).toLocaleUpperCase('tr-TR').replace(/\s+/g, ' ').trim();
+            // Değerler HTML içine yazıldığı için özel karakterler temizlenir
+            const cleanText = v => String(v == null ? '' : v).replace(/\(\?\)/g, '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim();
+
+            function excelHoca(kod, text) {
+                if (/^(UAI|UIN|UTD)/.test(kod)) return 'ortak';
+                const first = trUpper(text).split(',')[0];
+                const map = { 'ZATEROĞLU': 'zateri', 'ÇIKAN': 'cikan', 'ERDOĞAN': 'erdogan', 'ATAL': 'atal', 'SÖNMEZ': 'sonmez' };
+                const key = Object.keys(map).find(k => first.includes(k));
+                return key ? map[key] : null;
+            }
+
+            // "Derslik" yazıyorsa hangi derslik olduğu belli değildir: null döner
+            function excelMekan(text) {
+                const t = trUpper(text);
+                if (t.includes('TELEKOM')) return 'ttl';
+                if (t.includes('ELEKTRONİK LAB') || t === 'EEL') return 'eel';
+                if (t.includes('BİLGİSAYAR') || t === 'BL') return 'bl';
+                if (t.includes('UZAKTAN') || t === 'U') return 'u';
+                if (t === 'D4' || t === 'D6' || t === 'BEL' || t === 'TTL') return t.toLowerCase();
+                if (t === 'DERSLİK') return null;
+                return 'bos';
+            }
+
+            window.parseScheduleSheet = function (rows) {
+                const title = trUpper(rows.slice(0, 3).map(r => r.join(' ')).join(' '));
+                const dept = title.includes('ELEKTRONİK') ? 'elektronik' : (title.includes('ELEKTRİK') ? 'elektrik' : null);
+                const dayNames = ['PZT', 'SALI', 'ÇAR', 'PER', 'CUMA'];
+                const hourNums = [8, 9, 10, 11, 13, 14, 15, 16];
+                const donem = title.includes('BAHAR') ? 'bahar' : (title.includes('GÜZ') ? 'guz' : null);
+                const result = { dept, donem, courses: [], hasSchedule: false, warnings: [] };
+                let col = null, yy = 1;
+
+                rows.forEach(row => {
+                    const up = row.map(trUpper);
+                    if (up.includes('KODU')) {
+                        const find = p => up.findIndex(c => c.startsWith(p));
+                        col = { yy: find('Y.Y'), kod: find('KODU'), ad: find('DERSİN ADI'), hoca: find('DERSİ VERECEK'), prog: find('DERS PROGRAMI') };
+                        if (col.prog >= 0) result.hasSchedule = true;
+                        return;
+                    }
+                    if (!col || col.ad < 0) return;
+                    if (col.yy >= 0 && Number(row[col.yy])) yy = Number(row[col.yy]);
+                    const kod = trUpper(row[col.kod]).replace(/İ/g, 'I').replace(/^([A-ZÇĞÖŞÜ]{2,4}) ?(\d{3})$/, '$1 $2'); // "ELS128" -> "ELS 128"
+                    if (!/^[A-ZÇĞÖŞÜ]{2,4} ?\d{3}$/.test(kod)) return;
+
+                    let hoca = col.hoca >= 0 ? excelHoca(kod, row[col.hoca]) : null;
+                    if (!hoca) {
+                        result.warnings.push(`${kod}: hoca listede yok, "Ortak" yapıldı (${cleanText(row[col.hoca]) || 'boş'})`);
+                        hoca = 'ortak';
+                    }
+                    const slots = [];
+                    const skipped = [];
+                    const ad = cleanText(row[col.ad]);
+                    if (col.prog >= 0) {
+                        String(row[col.prog] || '').split(/,(?![^(]*\))/).map(p => p.trim()).filter(Boolean).forEach(part => {
+                            const m = part.match(/^(\S+)\s+(\d{1,2})(?::00)?\s*(?:\((.*)\))?$/);
+                            const d = m ? dayNames.findIndex(n => trUpper(m[1]).startsWith(n)) : -1;
+                            const h = m ? hourNums.indexOf(Number(m[2])) : -1;
+                            if (d < 0 || h < 0) {
+                                skipped.push(cleanText(part).replace(/\s*\(.*$/, ''));
+                                return;
+                            }
+                            const mekan = excelMekan(m[3] || '');
+                            const room = cleanText(m[3]);
+                            const note = `"${room}" mekanı sitede yok, boş (—) bırakıldı`;
+                            if (mekan === 'bos' && room && !trUpper(room).includes('OFİS') && !result.warnings.includes(note)) result.warnings.push(note);
+                            slots.push({ cell: d * 9 + h + 1, mekan });
+                        });
+                    }
+                    if (skipped.length) result.warnings.push(`${kod} ${ad}: tabloda olmayan ${skipped.length} saat atlandı (${skipped.join(', ')})`);
+                    result.courses.push({ kod, ad, sinif: yy > 2 ? 2 : 1, hoca, slots });
+                });
+                return result;
+            };
+
+            function buildImport(parsed) {
+                const next = JSON.parse(JSON.stringify(scheduleData));
+                const warnings = [];
+                const pending = []; // "Derslik" yazan saatler
+                let guessed = 0;
+
+                parsed.forEach(p => {
+                    warnings.push(...p.warnings);
+                    const old = next[p.dept] || {};
+                    if (p.hasSchedule) {
+                        // Bu bölümün programı baştan kurulur
+                        const fresh = {};
+                        p.courses.forEach(c => {
+                            if (c.slots.length === 0) warnings.push(`${c.kod}: saat yazılmamış, programa eklenmedi`);
+                            c.slots.forEach(s => {
+                                const entry = { kod: c.kod, ad: c.ad, sinif: c.sinif, hoca: c.hoca, mekan: s.mekan };
+                                if (!s.mekan) pending.push({ entry, cell: s.cell, old });
+                                (fresh[s.cell] = fresh[s.cell] || []).push(entry);
+                            });
+                        });
+                        next[p.dept] = fresh;
+                    } else {
+                        // Saat sütunu yoksa yalnızca ders bilgileri güncellenir
+                        Object.values(old).flat().forEach(e => {
+                            const c = p.courses.find(x => x.kod === e.kod);
+                            if (c) Object.assign(e, { ad: c.ad, sinif: c.sinif, hoca: c.hoca });
+                        });
+                    }
+                });
+
+                // Bütün programlar kurulduktan sonra o saatte boş olan derslik seçilir
+                pending.forEach(({ entry, cell, old }) => {
+                    const used = ['elektrik', 'elektronik'].flatMap(d => (next[d] && next[d][cell]) || []).map(e => e.mekan);
+                    const isRoom = e => e.kod === entry.kod && (e.mekan === 'd4' || e.mekan === 'd6');
+                    const prev = (old[cell] || []).find(isRoom) || Object.values(old).flat().find(isRoom);
+                    const order = prev && prev.mekan === 'd6' ? ['d6', 'd4'] : ['d4', 'd6'];
+                    entry.mekan = order.find(r => !used.includes(r)) || order[0];
+                    guessed++;
+                });
+
+                // Çakışmalar
+                const dayNames = days;
+                for (let d = 0; d < 5; d++) {
+                    for (let h = 0; h < 8; h++) {
+                        const cell = d * 9 + h + 1;
+                        const list = ['elektrik', 'elektronik'].flatMap(dep => (next[dep] && next[dep][cell]) || []);
+                        list.forEach((a, i) => list.slice(i + 1).forEach(b => {
+                            if (a.kod === b.kod) return;
+                            const when = `${dayNames[d]} ${hours[h]}`;
+                            if (a.mekan === b.mekan && a.mekan !== 'bos' && a.mekan !== 'u') warnings.push(`${when} derslik çakışması (${a.mekan.toUpperCase()}): ${a.kod} / ${b.kod}`);
+                            if (a.hoca === b.hoca && a.hoca !== 'ortak') warnings.push(`${when} hoca çakışması (${getHocaRealName(a.hoca)}): ${a.kod} / ${b.kod}`);
+                        }));
+                    }
+                }
+                if (guessed) warnings.push(`${guessed} saatte "Derslik" yazıyor; boş olana göre D4 veya D6 atandı. Kontrol edin.`);
+
+                const nextCourses = [...courses];
+                parsed.forEach(p => p.courses.forEach(c => {
+                    const obj = { kod: c.kod, ad: c.ad, sinif: c.sinif, hoca: c.hoca };
+                    const i = nextCourses.findIndex(x => x.kod === c.kod);
+                    if (i >= 0) nextCourses[i] = obj; else nextCourses.push(obj);
+                }));
+
+                return { schedule: next, courses: nextCourses, warnings };
+            }
+
+            window.importExcel = async function (input) {
+                const files = Array.from(input.files || []);
+                input.value = '';
+                if (!isAdmin || files.length === 0) return;
+
+                try {
+                    window.showToast('Excel okunuyor... ⏳');
+                    await loadXlsxLib();
+
+                    const parsed = [];
+                    for (const file of files) {
+                        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                        const p = window.parseScheduleSheet(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }));
+                        if (!p.dept) throw new Error(`${file.name}: başlıkta bölüm adı (Elektrik / Elektronik) bulunamadı.`);
+                        if (p.donem && p.donem !== TERM.donem) throw new Error(`${file.name}: bu dosya ${p.donem === 'guz' ? 'Güz' : 'Bahar'} yarıyılına ait, seçili dönem ${TERM.label}. Üstten doğru yarıyılı seçin.`);
+                        if (p.courses.length === 0) throw new Error(`${file.name}: ders satırı bulunamadı ("KODU" ve "DERSİN ADI" başlıkları gerekli).`);
+                        if (parsed.some(x => x.dept === p.dept)) throw new Error('Aynı bölüm için iki dosya seçildi.');
+                        if (p.hasSchedule && p.courses.every(c => c.slots.length === 0)) throw new Error(`${file.name}: "DERS PROGRAMI" sütunu boş, program silinmesin diye aktarılmadı.`);
+                        parsed.push(p);
+                    }
+
+                    const result = buildImport(parsed);
+                    const summary = parsed.map(p => {
+                        const name = p.dept === 'elektrik' ? 'Elektrik' : 'Elektronik';
+                        const slotCount = p.courses.reduce((n, c) => n + c.slots.length, 0);
+                        return p.hasSchedule
+                            ? `• ${name}: ${p.courses.length} ders, ${slotCount} saat. Mevcut ${name} programı DEĞİŞTİRİLECEK.`
+                            : `• ${name}: ${p.courses.length} ders. Dosyada "DERS PROGRAMI" sütunu yok; yalnızca ders adı, sınıf ve hoca güncellenecek, saatler aynı kalacak.`;
+                    }).join('\n');
+                    const notes = result.warnings.length ? `\n\nUyarılar:\n${result.warnings.map(w => '- ' + w).join('\n')}` : '';
+
+                    const ok = await window.showConfirmModal({
+                        icon: '📥',
+                        title: 'Excel\'den Aktar',
+                        body: `${summary}${notes}\n\nAktardıktan sonra kalıcı olması için "Kaydet" butonuna basın.`,
+                        okLabel: 'Aktar',
+                        cancelLabel: 'Vazgeç'
+                    });
+                    if (!ok) return;
+
+                    scheduleData = result.schedule;
+                    courses = result.courses;
+                    window.autoSave();
+                    window.renderSchedule();
+                    window.showToast('✅ Aktarıldı. "Kaydet"e basmayı unutmayın.');
+                } catch (e) {
+                    console.error('Excel import error:', e);
+                    alert('Excel aktarılamadı: ' + e.message);
+                }
             };
 
             // Course Management Logic
@@ -3361,6 +3671,7 @@
             };
 
                         window.fetchFromCloud = async function() {
+                if (!TERM.cloud) return true;
                 try {
                     const res = await fetch("https://script.google.com/macros/s/AKfycbyzJhzS-zKDTvIxhP0BDL8SGuU_wPBLPALMofHVkT4fvh6EtMMwYw4OAbrwn1eb-jpQ/exec");
                     const text = await res.text();
