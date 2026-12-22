@@ -2002,6 +2002,19 @@
 
             const COURSES_KEY = TERM.cloud ? 'ders_programi_courses' : TERM.key + '_courses';
             let scheduleData = {};
+            const ISYERI_SAAT = TERM.donem === 'bahar' ? 5 : 0; // her hocaya
+            const isIsyeri = c => /^İşyeri Eğitimi/i.test(String(c.ad || '').trim());
+
+            function dropIsyeri() {
+                ['elektrik', 'elektronik'].forEach(dept => {
+                    Object.keys(scheduleData[dept] || {}).forEach(cell => {
+                        const list = [].concat(scheduleData[dept][cell]).filter(c => !isIsyeri(c));
+                        if (list.length) scheduleData[dept][cell] = list;
+                        else delete scheduleData[dept][cell];
+                    });
+                });
+                courses = courses.filter(c => !isIsyeri(c));
+            }
             let activeTab = 'elektrik';
             let activeClassFilter = 'all';
             let isAdmin = false;
@@ -2300,6 +2313,7 @@
             window.renderSchedule = function () {
                 const container = document.getElementById('schedule-container');
                 if (!container) return;
+                dropIsyeri();
 
                 let html = '';
 
@@ -3255,7 +3269,11 @@
             function calculateHocaHours() {
                 const hocas = ['zateri', 'cikan', 'erdogan', 'atal', 'sonmez', 'ortak'];
                 let stats = {};
-                hocas.forEach(h => stats[h] = { elektrik: 0, elektronik: 0, toplam: 0 });
+                hocas.forEach(h => {
+                    const isyeri = h === 'ortak' ? 0 : ISYERI_SAAT;
+                    stats[h] = { elektrik: 0, elektronik: 0, isyeri, toplam: isyeri };
+                });
+                dropIsyeri();
 
                 ['elektrik', 'elektronik'].forEach(dept => {
                     const deptData = scheduleData[dept] || {};
@@ -3286,6 +3304,7 @@
                 <th style="padding: 8px 12px; text-align: left; color: var(--text-secondary);">Öğretmen</th>
                 <th style="padding: 8px 12px; text-align: center; color: var(--text-secondary);">Elektrik</th>
                 <th style="padding: 8px 12px; text-align: center; color: var(--text-secondary);">Elektronik</th>
+                ${ISYERI_SAAT ? '<th style="padding: 8px 12px; text-align: center; color: var(--text-secondary);">İşyeri Eğitimi</th>' : ''}
                 <th style="padding: 8px 12px; text-align: center; font-weight: 700; color: #00cec9;">Toplam</th>
             </tr>
         </thead>
@@ -3299,11 +3318,13 @@
             <td style="padding: 8px 12px; text-align: left;">${name}</td>
             <td style="padding: 8px 12px; text-align: center;">${hStats.elektrik} Saat</td>
             <td style="padding: 8px 12px; text-align: center;">${hStats.elektronik} Saat</td>
+            ${ISYERI_SAAT ? `<td style="padding: 8px 12px; text-align: center;">${hStats.isyeri ? hStats.isyeri + ' Saat' : '—'}</td>` : ''}
             <td style="padding: 8px 12px; text-align: center; font-weight: 700;">${hStats.toplam} Saat</td>
         </tr>`;
                 });
 
                 html += `</tbody></table>`;
+                if (ISYERI_SAAT) html = `<div>${html}<div style="margin-top:8px; font-size:0.75rem; color:var(--text-secondary);">Toplama her hoca için ${ISYERI_SAAT} saat İşyeri Eğitimi dahildir (haftalık programda gösterilmez).</div></div>`;
                 container.innerHTML = html;
             };
 
@@ -3366,6 +3387,7 @@
                     if (col.yy >= 0 && Number(row[col.yy])) yy = Number(row[col.yy]);
                     const kod = trUpper(row[col.kod]).replace(/İ/g, 'I').replace(/^([A-ZÇĞÖŞÜ]{2,4}) ?(\d{3})$/, '$1 $2'); // "ELS128" -> "ELS 128"
                     if (!/^[A-ZÇĞÖŞÜ]{2,4} ?\d{3}$/.test(kod)) return;
+                    if (isIsyeri({ ad: cleanText(row[col.ad]) })) return; // programa yazılmaz
 
                     let hoca = col.hoca >= 0 ? excelHoca(kod, row[col.hoca]) : null;
                     if (!hoca) {
