@@ -1767,8 +1767,8 @@
 
         <div class="action-bar"
             style="display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; flex-wrap: wrap;">
-            <button class="action-btn save-btn" onclick="window.saveSchedule()">☁️ Buluta Kaydet</button>
-            <button class="action-btn load-btn" onclick="window.loadSchedule()" id="btn-load">📂 Son Haline Getir</button>
+            <button class="action-btn save-btn" onclick="window.saveSchedule()">☁️ Yayınla</button>
+            <button class="action-btn load-btn" onclick="window.loadSchedule()" id="btn-load">📂 Yayındaki Hali Getir</button>
             <button class="action-btn reset-btn" onclick="window.resetSchedule()">🔄 Orijinale Dön</button>
             <button class="action-btn export-btn" onclick="window.exportToiCal()">📅 Takvimi Dışa Aktar</button>
             <button class="action-btn load-btn" onclick="document.getElementById('excel-input').click()">📥 Excel'den Aktar</button>
@@ -1873,7 +1873,7 @@
                     <span style="color: var(--text-secondary);">Yeni bir ders açıldığında veya mevcut bir dersin adı/hocası değiştiğinde kodlamaya ihtiyaç yoktur. Yönetici panelindeki "Dersleri Yönet" ekranından anında yeni ders eklenebilir, mevcut dersler düzenlenebilir. Değişiklikler anında tüm programa yansır.</span></p>
 
                     <p style="margin-bottom: 15px;"><strong>6. Canlı Yayına Tek Tıkla Aktarım (Bulut Senkronizasyonu)</strong><br>
-                    <span style="color: var(--text-secondary);">Hazırlanan ders programı terminal kullanmadan sadece yönetici onayıyla tek tıkla okulun canlı web sitesine aktarılabilir.</span></p>
+                    <span style="color: var(--text-secondary);">Hazırlanan ders programı terminal kullanmadan sadece yönetici onayıyla tek tıkla okulun canlı web sitesine yayınlanabilir.</span></p>
 
                     <p style="margin-bottom: 15px;"><strong>7. Takvim Entegrasyonu (.ics Dışa Aktarma)</strong><br>
                     <span style="color: var(--text-secondary);">Hazırlanan ders programı "Takvimi Dışa Aktar" butonuyla indirilebilir; hocalar ve öğrenciler bu dosyayı Google Takvim, Apple Takvim veya Outlook hesaplarına ekleyebilirler.</span></p>
@@ -1991,10 +1991,6 @@
                 const text = `${TERM.yil} Öğretim Yılı — ${TERM.label} Yarıyılı`;
                 document.getElementById('term-subtitle').textContent = text;
                 document.title = `Ders Programı - Elektrik & Elektronik ${TERM.yil} ${TERM.label}`;
-                if (!TERM.cloud) {
-                    document.getElementById('btn-load').style.display = 'none';
-                    document.querySelector('.save-btn').textContent = '💾 Kaydet';
-                }
             }
 
             window.changeTerm = function () {
@@ -2109,7 +2105,7 @@
                 });
 
                 try {
-                    if (sessionStorage.getItem('is_admin') === 'true' || localStorage.getItem('gh_token')) {
+                    if (sessionStorage.getItem('is_admin') === 'true') {
                         isAdmin = true;
                     }
                 } catch (e) { }
@@ -3082,51 +3078,97 @@
             };
 
             window.autoSave = function () {
-                try { 
-                    localStorage.setItem(TERM.key, JSON.stringify(scheduleData)); 
+                try {
+                    localStorage.setItem(TERM.key, JSON.stringify(scheduleData));
                     localStorage.setItem(COURSES_KEY, JSON.stringify(courses));
+                    localStorage.setItem(TERM.key + '_draft', '1'); // henüz yayınlanmadı
                 } catch (e) { }
             };
 
-            window.saveSchedule = async function () {
-                if (!TERM.cloud) {
-                    window.autoSave();
-                    window.showToast('Bu tarayıcıya kaydedildi.');
-                    return;
-                }
-                window.showToast('Buluta Kaydediliyor... ⏳');
-                window.autoSave(); // Yerel yedek
-                
+            // ==================== YAYINLAMA (GitHub) ====================
+            // Her dönemin verisi depoda data/<dönem>.json dosyasında tutulur; herkes oradan okur.
+            const GH_API = 'https://api.github.com/repos/esreferdoganhub/dersprogrami/contents/';
+            const DATA_PATH = `data/${TERM.id}.json`;
+            const TOKEN_KEY = 'dp_gh_token';
+
+            function storeLocal(updated) {
+                window.autoSave();
                 try {
-                    const payload = JSON.stringify({
-                        schedule: scheduleData,
-                        courses: courses
+                    localStorage.removeItem(TERM.key + '_draft');
+                    localStorage.setItem(TERM.key + '_updated', updated);
+                } catch (e) { }
+            }
+
+            function getToken() {
+                let token = localStorage.getItem(TOKEN_KEY);
+                if (token) return token;
+                token = (prompt('Yayınlamak için GitHub erişim anahtarınızı yapıştırın.\n(github.com → Settings → Developer settings → Fine-grained tokens; yalnızca "dersprogrami" deposu, Contents: Read and write)\nAnahtar yalnızca bu tarayıcıda saklanır.') || '').trim();
+                if (token) localStorage.setItem(TOKEN_KEY, token);
+                return token;
+            }
+
+            window.saveSchedule = async function () {
+                if (!isAdmin) return false;
+                window.autoSave();
+                const token = getToken();
+                if (!token) {
+                    alert('Yayınlanmadı. Değişiklikler yalnızca bu tarayıcıda duruyor.');
+                    return false;
+                }
+                window.showToast('Yayınlanıyor... ⏳');
+                try {
+                    const headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' };
+                    const current = await fetch(GH_API + DATA_PATH + '?ref=main', { headers, cache: 'no-store' });
+                    if (!current.ok && current.status !== 404) throw { status: current.status };
+                    const sha = current.ok ? (await current.json()).sha : undefined;
+
+                    const updated = new Date().toISOString();
+                    const bytes = new TextEncoder().encode(JSON.stringify({ updated, schedule: scheduleData, courses }));
+                    const content = btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''));
+                    const res = await fetch(GH_API + DATA_PATH, {
+                        method: 'PUT',
+                        headers,
+                        body: JSON.stringify({ message: `Ders programı güncellendi: ${TERM.id}`, content, sha, branch: 'main' })
                     });
-                    
-                    await fetch("https://script.google.com/macros/s/AKfycbyzJhzS-zKDTvIxhP0BDL8SGuU_wPBLPALMofHVkT4fvh6EtMMwYw4OAbrwn1eb-jpQ/exec", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "text/plain;charset=utf-8"
-                        },
-                        body: payload
-                    });
-                    
-                    window.showToast('✅ Buluta Kalıcı Olarak Kaydedildi!');
-                } catch(e) {
-                    console.error("Save error:", e);
-                    window.showToast('❌ Kaydetme Hatası!');
+                    if (!res.ok) throw { status: res.status };
+                    storeLocal(updated);
+                    window.showToast('✅ Yayınlandı. Herkes 1-2 dakika içinde görür.');
+                    return true;
+                } catch (e) {
+                    console.error('Publish error:', e);
+                    if ([401, 403, 404].includes(e.status)) localStorage.removeItem(TOKEN_KEY);
+                    alert('YAYINLANAMADI' + (e.status ? ` (GitHub hata ${e.status}: anahtarı ve yazma iznini kontrol edin)` : ' (internet bağlantısını kontrol edin)') + '.\nDeğişiklikler yalnızca bu tarayıcıda duruyor.');
+                    return false;
+                }
+            };
+
+            window.fetchFromCloud = async function (force) {
+                try {
+                    const res = await fetch(`${DATA_PATH}?t=${Date.now()}`, { cache: 'no-store' });
+                    if (res.status === 404) return true; // bu dönem henüz yayınlanmadı
+                    if (!res.ok) return false;
+                    const data = await res.json();
+                    if (!data.schedule) return false;
+                    const draft = isAdmin && localStorage.getItem(TERM.key + '_draft');
+                    const newer = isAdmin && (localStorage.getItem(TERM.key + '_updated') || '') > data.updated;
+                    if (!force && (draft || newer)) {
+                        if (draft) window.showToast('Yayınlanmamış değişiklikleriniz var. "Yayınla"ya basın.');
+                        return true;
+                    }
+                    scheduleData = data.schedule;
+                    if (data.courses) courses = data.courses;
+                    storeLocal(data.updated);
+                    return true;
+                } catch (e) {
+                    console.error('Fetch failed', e);
+                    return false;
                 }
             };
 
             window.loadSchedule = async function () {
-                window.showToast('Buluttan yükleniyor... ⏳');
-                const success = await window.fetchFromCloud();
-                if(success) {
-                    window.renderSchedule();
-                    window.showToast('📂 Buluttaki son hal yüklendi!');
-                } else {
-                    window.showToast('⚠️ Bağlantı hatası!');
-                }
+                const success = await window.fetchFromCloud(true);
+                window.renderSchedule();
+                window.showToast(success ? '📂 Yayındaki hal yüklendi.' : '⚠️ Bağlantı hatası!');
             };
 
             window.resetSchedule = async function () {
@@ -3411,12 +3453,15 @@
                 }
                 if (guessed) warnings.push(`${guessed} saatte "Derslik" yazıyor; boş olana göre D4 veya D6 atandı. Kontrol edin.`);
 
-                const nextCourses = [...courses];
-                parsed.forEach(p => p.courses.forEach(c => {
-                    const obj = { kod: c.kod, ad: c.ad, sinif: c.sinif, hoca: c.hoca };
-                    const i = nextCourses.findIndex(x => x.kod === c.kod);
-                    if (i >= 0) nextCourses[i] = obj; else nextCourses.push(obj);
-                }));
+                // Ders listesi eskisiyle birleştirilmez: yeni programdan baştan kurulur
+                const nextCourses = [];
+                const addCourse = c => {
+                    if (!nextCourses.some(x => x.kod === c.kod)) nextCourses.push({ kod: c.kod, ad: c.ad, sinif: c.sinif, hoca: c.hoca });
+                };
+                parsed.forEach(p => p.courses.forEach(addCourse));
+                ['elektrik', 'elektronik'].forEach(d => {
+                    if (!parsed.some(p => p.dept === d)) Object.values(next[d] || {}).flat().forEach(addCourse);
+                });
 
                 return { schedule: next, courses: nextCourses, warnings };
             }
@@ -3447,7 +3492,7 @@
                         const name = p.dept === 'elektrik' ? 'Elektrik' : 'Elektronik';
                         const slotCount = p.courses.reduce((n, c) => n + c.slots.length, 0);
                         return p.hasSchedule
-                            ? `• ${name}: ${p.courses.length} ders, ${slotCount} saat. Mevcut ${name} programı DEĞİŞTİRİLECEK.`
+                            ? `• ${name}: ${p.courses.length} ders, ${slotCount} saat. ${TERM.yil} ${TERM.label} ${name} programındaki eski bilgiler SİLİNECEK.`
                             : `• ${name}: ${p.courses.length} ders. Dosyada "DERS PROGRAMI" sütunu yok; yalnızca ders adı, sınıf ve hoca güncellenecek, saatler aynı kalacak.`;
                     }).join('\n');
                     const notes = result.warnings.length ? `\n\nUyarılar:\n${result.warnings.map(w => '- ' + w).join('\n')}` : '';
@@ -3455,8 +3500,8 @@
                     const ok = await window.showConfirmModal({
                         icon: '📥',
                         title: 'Excel\'den Aktar',
-                        body: `${summary}${notes}\n\nAktardıktan sonra kalıcı olması için "Kaydet" butonuna basın.`,
-                        okLabel: 'Aktar',
+                        body: `${summary}${notes}\n\nOnaylayınca herkese yayınlanacak.`,
+                        okLabel: 'Sil, Aktar ve Yayınla',
                         cancelLabel: 'Vazgeç'
                     });
                     if (!ok) return;
@@ -3465,7 +3510,7 @@
                     courses = result.courses;
                     window.autoSave();
                     window.renderSchedule();
-                    window.showToast('✅ Aktarıldı. "Kaydet"e basmayı unutmayın.');
+                    await window.saveSchedule();
                 } catch (e) {
                     console.error('Excel import error:', e);
                     alert('Excel aktarılamadı: ' + e.message);
@@ -3670,34 +3715,7 @@
                 document.getElementById('course-cancel-btn').style.display = "none";
             };
 
-                        window.fetchFromCloud = async function() {
-                if (!TERM.cloud) return true;
-                try {
-                    const res = await fetch("https://script.google.com/macros/s/AKfycbyzJhzS-zKDTvIxhP0BDL8SGuU_wPBLPALMofHVkT4fvh6EtMMwYw4OAbrwn1eb-jpQ/exec");
-                    const text = await res.text();
-                    let data = null;
-                    if(text.trim().length > 5 && text.trim().startsWith('{')) {
-                        data = JSON.parse(text);
-                    }
-                    
-                    if (data && data.schedule) {
-                        scheduleData = data.schedule;
-                        if (data.courses) courses = data.courses;
-                        window.autoSave();
-                        return true;
-                    } else {
-                        // DB is empty, let's seed it with the current data loaded from script tags
-                        console.log("DB is empty. Seeding from local default...");
-                        setTimeout(() => window.saveSchedule(), 1000);
-                        return true;
-                    }
-                } catch(e) {
-                    console.error("Cloud fetch failed", e);
-                }
-                return false;
-            };
-
-            window.addEventListener('DOMContentLoaded', async function () {
+                        window.addEventListener('DOMContentLoaded', async function () {
                 // İlk önce mevcut HTML/localStorage verisini yükle ki ekran boş kalmasın
                 window.init(); 
                 
@@ -3707,7 +3725,7 @@
                     // Bulut verisiyle programı baştan çiz
                     window.renderSchedule();
                 } else {
-                    window.showToast("Bulut bağlantısı kurulamadı. Yerel veri kullanılıyor.");
+                    window.showToast("Yayındaki veri okunamadı. Kayıtlı veri gösteriliyor.");
                 }
             });
 
