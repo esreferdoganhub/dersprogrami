@@ -1721,6 +1721,8 @@
                 Getir</button>
             <button class="action-btn reset-btn" onclick="window.resetSchedule()">🔄 Orijinale Dön</button>
             <button class="action-btn export-btn" onclick="window.exportToiCal()">📅 Takvimi Dışa Aktar</button>
+            <button class="action-btn load-btn" onclick="document.getElementById('excel-input').click()">📥 Excel'den Aktar</button>
+            <input type="file" id="excel-input" accept=".xlsx,.xls" multiple style="display:none" onchange="window.importExcel(this)">
         </div>
 
         <!-- ==================== ELEKTRİK ==================== -->
@@ -1896,7 +1898,7 @@
                     </h3>
                 </div>
                 <div id="confirm-body"
-                    style="font-size:0.85rem; color:var(--text-secondary); line-height:1.65; margin-bottom:22px; white-space:pre-line;">
+                    style="font-size:0.85rem; color:var(--text-secondary); line-height:1.65; margin-bottom:22px; white-space:pre-line; max-height:55vh; overflow-y:auto;">
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:12px;">
                     <button id="confirm-cancel-btn"
@@ -3160,6 +3162,211 @@
 
                 html += `</tbody></table>`;
                 container.innerHTML = html;
+            };
+
+            // ==================== EXCEL'DEN AKTAR ====================
+            const XLSX_SRC = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+
+            function loadXlsxLib() {
+                if (window.XLSX) return Promise.resolve();
+                return new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = XLSX_SRC;
+                    s.onload = resolve;
+                    s.onerror = () => { s.remove(); reject(new Error('Excel kütüphanesi indirilemedi. İnternet bağlantınızı kontrol edin.')); };
+                    document.head.appendChild(s);
+                });
+            }
+
+            const trUpper = v => String(v == null ? '' : v).toLocaleUpperCase('tr-TR').replace(/\s+/g, ' ').trim();
+            // Değerler HTML içine yazıldığı için özel karakterler temizlenir
+            const cleanText = v => String(v == null ? '' : v).replace(/\(\?\)/g, '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim();
+
+            function excelHoca(kod, text) {
+                if (/^(UAI|UIN|UTD)/.test(kod)) return 'ortak';
+                const first = trUpper(text).split(',')[0];
+                const map = { 'ZATEROĞLU': 'zateri', 'ÇIKAN': 'cikan', 'ERDOĞAN': 'erdogan', 'ATAL': 'atal', 'SÖNMEZ': 'sonmez' };
+                const key = Object.keys(map).find(k => first.includes(k));
+                return key ? map[key] : null;
+            }
+
+            // "Derslik" yazıyorsa hangi derslik olduğu belli değildir: null döner
+            function excelMekan(text) {
+                const t = trUpper(text);
+                if (t.includes('TELEKOM')) return 'ttl';
+                if (t.includes('ELEKTRONİK LAB') || t === 'EEL') return 'eel';
+                if (t.includes('BİLGİSAYAR') || t === 'BL') return 'bl';
+                if (t.includes('UZAKTAN') || t === 'U') return 'u';
+                if (t === 'D4' || t === 'D6' || t === 'BEL' || t === 'TTL') return t.toLowerCase();
+                if (t === 'DERSLİK') return null;
+                return 'bos';
+            }
+
+            window.parseScheduleSheet = function (rows) {
+                const title = trUpper(rows.slice(0, 3).map(r => r.join(' ')).join(' '));
+                const dept = title.includes('ELEKTRONİK') ? 'elektronik' : (title.includes('ELEKTRİK') ? 'elektrik' : null);
+                const dayNames = ['PZT', 'SALI', 'ÇAR', 'PER', 'CUMA'];
+                const hourNums = [8, 9, 10, 11, 13, 14, 15, 16];
+                const result = { dept, courses: [], hasSchedule: false, warnings: [] };
+                let col = null, yy = 1;
+
+                rows.forEach(row => {
+                    const up = row.map(trUpper);
+                    if (up.includes('KODU')) {
+                        const find = p => up.findIndex(c => c.startsWith(p));
+                        col = { yy: find('Y.Y'), kod: find('KODU'), ad: find('DERSİN ADI'), hoca: find('DERSİ VERECEK'), prog: find('DERS PROGRAMI') };
+                        if (col.prog >= 0) result.hasSchedule = true;
+                        return;
+                    }
+                    if (!col || col.ad < 0) return;
+                    if (col.yy >= 0 && Number(row[col.yy])) yy = Number(row[col.yy]);
+                    const kod = trUpper(row[col.kod]).replace(/İ/g, 'I').replace(/^([A-ZÇĞÖŞÜ]{2,4}) ?(\d{3})$/, '$1 $2'); // "ELS128" -> "ELS 128"
+                    if (!/^[A-ZÇĞÖŞÜ]{2,4} ?\d{3}$/.test(kod)) return;
+
+                    let hoca = col.hoca >= 0 ? excelHoca(kod, row[col.hoca]) : null;
+                    if (!hoca) {
+                        result.warnings.push(`${kod}: hoca listede yok, "Ortak" yapıldı (${cleanText(row[col.hoca]) || 'boş'})`);
+                        hoca = 'ortak';
+                    }
+                    const slots = [];
+                    const skipped = [];
+                    const ad = cleanText(row[col.ad]);
+                    if (col.prog >= 0) {
+                        String(row[col.prog] || '').split(/,(?![^(]*\))/).map(p => p.trim()).filter(Boolean).forEach(part => {
+                            const m = part.match(/^(\S+)\s+(\d{1,2})(?::00)?\s*(?:\((.*)\))?$/);
+                            const d = m ? dayNames.findIndex(n => trUpper(m[1]).startsWith(n)) : -1;
+                            const h = m ? hourNums.indexOf(Number(m[2])) : -1;
+                            if (d < 0 || h < 0) {
+                                skipped.push(cleanText(part).replace(/\s*\(.*$/, ''));
+                                return;
+                            }
+                            const mekan = excelMekan(m[3] || '');
+                            const room = cleanText(m[3]);
+                            const note = `"${room}" mekanı sitede yok, boş (—) bırakıldı`;
+                            if (mekan === 'bos' && room && !trUpper(room).includes('OFİS') && !result.warnings.includes(note)) result.warnings.push(note);
+                            slots.push({ cell: d * 9 + h + 1, mekan });
+                        });
+                    }
+                    if (skipped.length) result.warnings.push(`${kod} ${ad}: tabloda olmayan ${skipped.length} saat atlandı (${skipped.join(', ')})`);
+                    result.courses.push({ kod, ad, sinif: yy > 2 ? 2 : 1, hoca, slots });
+                });
+                return result;
+            };
+
+            function buildImport(parsed) {
+                const next = JSON.parse(JSON.stringify(scheduleData));
+                const warnings = [];
+                const pending = []; // "Derslik" yazan saatler
+                let guessed = 0;
+
+                parsed.forEach(p => {
+                    warnings.push(...p.warnings);
+                    const old = next[p.dept] || {};
+                    if (p.hasSchedule) {
+                        // Bu bölümün programı baştan kurulur
+                        const fresh = {};
+                        p.courses.forEach(c => {
+                            if (c.slots.length === 0) warnings.push(`${c.kod}: saat yazılmamış, programa eklenmedi`);
+                            c.slots.forEach(s => {
+                                const entry = { kod: c.kod, ad: c.ad, sinif: c.sinif, hoca: c.hoca, mekan: s.mekan };
+                                if (!s.mekan) pending.push({ entry, cell: s.cell, old });
+                                (fresh[s.cell] = fresh[s.cell] || []).push(entry);
+                            });
+                        });
+                        next[p.dept] = fresh;
+                    } else {
+                        // Saat sütunu yoksa yalnızca ders bilgileri güncellenir
+                        Object.values(old).flat().forEach(e => {
+                            const c = p.courses.find(x => x.kod === e.kod);
+                            if (c) Object.assign(e, { ad: c.ad, sinif: c.sinif, hoca: c.hoca });
+                        });
+                    }
+                });
+
+                // Bütün programlar kurulduktan sonra o saatte boş olan derslik seçilir
+                pending.forEach(({ entry, cell, old }) => {
+                    const used = ['elektrik', 'elektronik'].flatMap(d => (next[d] && next[d][cell]) || []).map(e => e.mekan);
+                    const isRoom = e => e.kod === entry.kod && (e.mekan === 'd4' || e.mekan === 'd6');
+                    const prev = (old[cell] || []).find(isRoom) || Object.values(old).flat().find(isRoom);
+                    const order = prev && prev.mekan === 'd6' ? ['d6', 'd4'] : ['d4', 'd6'];
+                    entry.mekan = order.find(r => !used.includes(r)) || order[0];
+                    guessed++;
+                });
+
+                // Çakışmalar
+                const dayNames = days;
+                for (let d = 0; d < 5; d++) {
+                    for (let h = 0; h < 8; h++) {
+                        const cell = d * 9 + h + 1;
+                        const list = ['elektrik', 'elektronik'].flatMap(dep => (next[dep] && next[dep][cell]) || []);
+                        list.forEach((a, i) => list.slice(i + 1).forEach(b => {
+                            if (a.kod === b.kod) return;
+                            const when = `${dayNames[d]} ${hours[h]}`;
+                            if (a.mekan === b.mekan && a.mekan !== 'bos' && a.mekan !== 'u') warnings.push(`${when} derslik çakışması (${a.mekan.toUpperCase()}): ${a.kod} / ${b.kod}`);
+                            if (a.hoca === b.hoca && a.hoca !== 'ortak') warnings.push(`${when} hoca çakışması (${getHocaRealName(a.hoca)}): ${a.kod} / ${b.kod}`);
+                        }));
+                    }
+                }
+                if (guessed) warnings.push(`${guessed} saatte "Derslik" yazıyor; boş olana göre D4 veya D6 atandı. Kontrol edin.`);
+
+                const nextCourses = [...courses];
+                parsed.forEach(p => p.courses.forEach(c => {
+                    const obj = { kod: c.kod, ad: c.ad, sinif: c.sinif, hoca: c.hoca };
+                    const i = nextCourses.findIndex(x => x.kod === c.kod);
+                    if (i >= 0) nextCourses[i] = obj; else nextCourses.push(obj);
+                }));
+
+                return { schedule: next, courses: nextCourses, warnings };
+            }
+
+            window.importExcel = async function (input) {
+                const files = Array.from(input.files || []);
+                input.value = '';
+                if (!isAdmin || files.length === 0) return;
+
+                try {
+                    window.showToast('Excel okunuyor... ⏳');
+                    await loadXlsxLib();
+
+                    const parsed = [];
+                    for (const file of files) {
+                        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                        const p = window.parseScheduleSheet(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }));
+                        if (!p.dept) throw new Error(`${file.name}: başlıkta bölüm adı (Elektrik / Elektronik) bulunamadı.`);
+                        if (p.courses.length === 0) throw new Error(`${file.name}: ders satırı bulunamadı ("KODU" ve "DERSİN ADI" başlıkları gerekli).`);
+                        if (parsed.some(x => x.dept === p.dept)) throw new Error('Aynı bölüm için iki dosya seçildi.');
+                        if (p.hasSchedule && p.courses.every(c => c.slots.length === 0)) throw new Error(`${file.name}: "DERS PROGRAMI" sütunu boş, program silinmesin diye aktarılmadı.`);
+                        parsed.push(p);
+                    }
+
+                    const result = buildImport(parsed);
+                    const summary = parsed.map(p => {
+                        const name = p.dept === 'elektrik' ? 'Elektrik' : 'Elektronik';
+                        const slotCount = p.courses.reduce((n, c) => n + c.slots.length, 0);
+                        return p.hasSchedule
+                            ? `• ${name}: ${p.courses.length} ders, ${slotCount} saat. Mevcut ${name} programı DEĞİŞTİRİLECEK.`
+                            : `• ${name}: ${p.courses.length} ders. Dosyada "DERS PROGRAMI" sütunu yok; yalnızca ders adı, sınıf ve hoca güncellenecek, saatler aynı kalacak.`;
+                    }).join('\n');
+                    const notes = result.warnings.length ? `\n\nUyarılar:\n${result.warnings.map(w => '- ' + w).join('\n')}` : '';
+
+                    const ok = await window.showConfirmModal({
+                        icon: '📥',
+                        title: 'Excel\'den Aktar',
+                        body: `${summary}${notes}\n\nAktardıktan sonra kalıcı olması için "Buluta Kaydet" butonuna basın.`,
+                        okLabel: 'Aktar',
+                        cancelLabel: 'Vazgeç'
+                    });
+                    if (!ok) return;
+
+                    scheduleData = result.schedule;
+                    courses = result.courses;
+                    window.autoSave();
+                    window.renderSchedule();
+                    window.showToast('✅ Aktarıldı. "Buluta Kaydet"e basmayı unutmayın.');
+                } catch (e) {
+                    console.error('Excel import error:', e);
+                    alert('Excel aktarılamadı: ' + e.message);
+                }
             };
 
             // Course Management Logic
