@@ -1768,6 +1768,7 @@
         <div class="action-bar"
             style="display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; flex-wrap: wrap;">
             <button class="action-btn save-btn" onclick="window.saveSchedule()">☁️ Yayınla</button>
+            <button class="action-btn load-btn" id="home-term-btn" onclick="window.setHomeTerm()">📌 Ana Sayfa Yap</button>
             <button class="action-btn load-btn" onclick="window.loadSchedule()" id="btn-load">📂 Yayındaki Hali Getir</button>
             <button class="action-btn reset-btn" onclick="window.resetSchedule()">🔄 Orijinale Dön</button>
             <button class="action-btn export-btn" onclick="window.exportToiCal()">📅 Takvimi Dışa Aktar</button>
@@ -1971,8 +1972,18 @@
             const YEARS = ['2025-2026', '2026-2027', '2027-2028', '2028-2029', '2029-2030'];
             const TERM = (function () {
                 const q = new URLSearchParams(window.location.search);
-                const yil = YEARS.includes(q.get('yil')) ? q.get('yil') : '2026-2027';
-                const donem = q.get('donem') === 'bahar' ? 'bahar' : 'guz';
+                let home = { yil: '2026-2027', donem: 'guz' };
+                try {
+                    // Sayfa çizilmeden önce gerektiği için eşzamanlı okunan küçük ayar dosyası
+                    const x = new XMLHttpRequest();
+                    x.open('GET', 'data/ayar.json?t=' + Date.now(), false);
+                    x.send();
+                    if (x.status === 200) home = JSON.parse(x.responseText);
+                } catch (e) { }
+                const explicit = q.has('yil') || q.has('donem');
+                const pick = explicit ? { yil: q.get('yil'), donem: q.get('donem') } : home;
+                const yil = YEARS.includes(pick.yil) ? pick.yil : '2026-2027';
+                const donem = pick.donem === 'bahar' ? 'bahar' : 'guz';
                 const id = yil + '-' + donem;
                 const cloud = id === '2026-2027-guz'; // buluttaki kayıt yalnızca bu döneme ait
                 const key = cloud ? 'ders_programi_v2' : (id === '2026-2027-bahar' ? 'ders_programi_2627bahar' : 'ders_programi_' + id);
@@ -1980,7 +1991,8 @@
                 const m = now.getMonth() + 1;
                 const startYear = m >= 9 ? now.getFullYear() : now.getFullYear() - 1;
                 const isCurrent = yil === startYear + '-' + (startYear + 1) && donem === ((m >= 9 || m === 1) ? 'guz' : 'bahar');
-                return { yil, donem, id, cloud, key, isCurrent, label: donem === 'guz' ? 'Güz' : 'Bahar' };
+                const isHome = yil === home.yil && donem === home.donem;
+                return { yil, donem, id, cloud, key, isCurrent, explicit, isHome, label: donem === 'guz' ? 'Güz' : 'Bahar' };
             })();
 
             function setupTerm() {
@@ -1990,6 +2002,7 @@
                 document.getElementById('term-semester').value = TERM.donem;
                 const text = `${TERM.yil} Öğretim Yılı — ${TERM.label} Yarıyılı`;
                 document.getElementById('term-subtitle').textContent = text;
+                if (TERM.isHome) document.getElementById('home-term-btn').textContent = '📌 Ana Sayfadaki Dönem';
                 document.title = `Ders Programı - Elektrik & Elektronik ${TERM.yil} ${TERM.label}`;
             }
 
@@ -2260,8 +2273,10 @@
             window.updateURLParams = function () {
                 try {
                     const params = new URLSearchParams();
-                    params.set('yil', TERM.yil);
-                    params.set('donem', TERM.donem);
+                    if (TERM.explicit) {
+                        params.set('yil', TERM.yil);
+                        params.set('donem', TERM.donem);
+                    }
                     params.set('tab', activeTab);
                     params.set('class', activeClassFilter);
                     if (activeTab === 'hoca') {
@@ -3121,6 +3136,27 @@
                 return token;
             }
 
+            // Depodaki bir dosyayı yazar; hata olursa fırlatır
+            async function publishFile(path, text, message, token) {
+                const headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' };
+                const current = await fetch(GH_API + path + '?ref=main', { headers, cache: 'no-store' });
+                if (!current.ok && current.status !== 404) throw { status: current.status };
+                const sha = current.ok ? (await current.json()).sha : undefined;
+                const content = btoa(Array.from(new TextEncoder().encode(text), b => String.fromCharCode(b)).join(''));
+                const res = await fetch(GH_API + path, {
+                    method: 'PUT',
+                    headers,
+                    body: JSON.stringify({ message, content, sha, branch: 'main' })
+                });
+                if (!res.ok) throw { status: res.status };
+            }
+
+            function publishFailed(e, note) {
+                console.error('Publish error:', e);
+                if ([401, 403, 404].includes(e.status)) localStorage.removeItem(TOKEN_KEY);
+                alert('YAYINLANAMADI' + (e.status ? ` (GitHub hata ${e.status}: anahtarı ve yazma iznini kontrol edin)` : ' (internet bağlantısını kontrol edin)') + '.\n' + note);
+            }
+
             window.saveSchedule = async function () {
                 if (!isAdmin) return false;
                 window.autoSave();
@@ -3131,27 +3167,36 @@
                 }
                 window.showToast('Yayınlanıyor... ⏳');
                 try {
-                    const headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' };
-                    const current = await fetch(GH_API + DATA_PATH + '?ref=main', { headers, cache: 'no-store' });
-                    if (!current.ok && current.status !== 404) throw { status: current.status };
-                    const sha = current.ok ? (await current.json()).sha : undefined;
-
                     const updated = new Date().toISOString();
-                    const bytes = new TextEncoder().encode(JSON.stringify({ updated, schedule: scheduleData, courses }));
-                    const content = btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''));
-                    const res = await fetch(GH_API + DATA_PATH, {
-                        method: 'PUT',
-                        headers,
-                        body: JSON.stringify({ message: `Ders programı güncellendi: ${TERM.id}`, content, sha, branch: 'main' })
-                    });
-                    if (!res.ok) throw { status: res.status };
+                    await publishFile(DATA_PATH, JSON.stringify({ updated, schedule: scheduleData, courses }), `Ders programı güncellendi: ${TERM.id}`, token);
                     storeLocal(updated);
                     window.showToast('✅ Yayınlandı. Herkes 1-2 dakika içinde görür.');
                     return true;
                 } catch (e) {
-                    console.error('Publish error:', e);
-                    if ([401, 403, 404].includes(e.status)) localStorage.removeItem(TOKEN_KEY);
-                    alert('YAYINLANAMADI' + (e.status ? ` (GitHub hata ${e.status}: anahtarı ve yazma iznini kontrol edin)` : ' (internet bağlantısını kontrol edin)') + '.\nDeğişiklikler yalnızca bu tarayıcıda duruyor.');
+                    publishFailed(e, 'Değişiklikler yalnızca bu tarayıcıda duruyor.');
+                    return false;
+                }
+            };
+
+            window.setHomeTerm = async function () {
+                if (!isAdmin) return false;
+                const name = `${TERM.yil} ${TERM.label}`;
+                const ok = await window.showConfirmModal({
+                    icon: '📌',
+                    title: 'Ana Sayfa Dönemi',
+                    body: `Siteyi açan herkes artık önce ${name} programını görecek.`,
+                    okLabel: 'Evet, ana sayfa yap',
+                    cancelLabel: 'Vazgeç'
+                });
+                if (!ok) return false;
+                const token = getToken();
+                if (!token) return false;
+                try {
+                    await publishFile('data/ayar.json', JSON.stringify({ yil: TERM.yil, donem: TERM.donem }), `Ana sayfa dönemi: ${TERM.id}`, token);
+                    window.showToast(`✅ Ana sayfa ${name} oldu. 1-2 dakika içinde herkes görür.`);
+                    return true;
+                } catch (e) {
+                    publishFailed(e, 'Ana sayfa dönemi değişmedi.');
                     return false;
                 }
             };
